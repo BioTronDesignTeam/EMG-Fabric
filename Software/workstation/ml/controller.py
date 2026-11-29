@@ -24,7 +24,18 @@ class MLController(QObject):
         self._timer=QTimer(self);self._timer.timeout.connect(self.consume);self._timer.start(33)
 
     def consume(self):
-        pass
+        """temp code"""
+        latest_block = None
+
+        while True:
+            try:
+                latest_block = self._queue.get_nowait()
+            except Empty:
+                break
+        if latest_block is None or latest_block.labels is None:
+            return
+
+
         # changed = False
         # while True:
             # try:

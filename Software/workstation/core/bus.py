@@ -1,7 +1,7 @@
-from queue import Queue
+from queue import Queue, Full, Empty
 from threading import Lock
 from weakref import ref
-
+import traceback
 from .messages import SignalBlock
 
 
@@ -13,7 +13,7 @@ class SignalBus:
         self._lock = Lock()
 
     def subscribe(self):
-        subscriber = Queue()
+        subscriber = Queue(maxsize=100)
         with self._lock:
             self._subscribers = [
                 subscriber_ref
@@ -25,10 +25,25 @@ class SignalBus:
 
     def publish(self, block: SignalBlock):
         with self._lock:
-            active_subscribers = []
-            for subscriber_ref in self._subscribers:
-                subscriber = subscriber_ref()
-                if subscriber is not None:
+            subscribers = [
+                subscriber
+                for subscriber_ref in self._subscribers
+                if (subscriber := subscriber_ref()) is not None
+            ]
+            self._subscribers = [
+                ref(subscriber) 
+                for subscriber in subscribers
+            ]
+        for subscriber in subscribers:
+            try:
+                subscriber.put_nowait(block)
+            except Full:
+                try:
+                    subscriber.get_nowait()
+                except Empty:
+                    pass
+
+                try:
                     subscriber.put_nowait(block)
-                    active_subscribers.append(subscriber_ref)
-            self._subscribers = active_subscribers
+                except Full:
+                    pass

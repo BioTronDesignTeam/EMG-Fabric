@@ -16,7 +16,7 @@ class EMGData:
             with h5py.File(path, 'r') as f:
                 self.data = f['emg2pose']['timeseries']
                 self.time = np.array(self.data['time'])
-                self.emg = np.array(self.data['emg'])/1000
+                self.emg = np.array(self.data['emg'])/4000
                 self.joint_angles = np.array(self.data['joint_angles'])
         elif path.suffix == ".csv":
             df = pd.read_csv(path)
