@@ -42,7 +42,6 @@ class SignalBus:
                     subscriber.get_nowait()
                 except Empty:
                     pass
-
                 try:
                     subscriber.put_nowait(block)
                 except Full:

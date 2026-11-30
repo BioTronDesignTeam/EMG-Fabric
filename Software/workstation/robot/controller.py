@@ -74,7 +74,7 @@ class HandController(QObject):
         self._plot_label = False
         self._sim_time=0.;self._step_hz=0;self._contacts=0;self._last_time=None
         self.simulation.start()
-        self._timer=QTimer(self);self._timer.timeout.connect(self._poll);self._timer.timeout.connect(self.consume);self._timer.start(16)
+        self._timer=QTimer(self);self._timer.timeout.connect(self._poll);self._timer.timeout.connect(self.consume);self._timer.start(33)
 
     def _poll(self):
         previous_ready, previous_status = self._ready, self._status

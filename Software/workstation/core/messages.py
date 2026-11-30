@@ -9,4 +9,5 @@ class SignalBlock:
     start_sample: int
     sample_rate: int
     samples: np.ndarray
-    labels: np.ndarray
+    labels: np.ndarray = None
+    predictions: np.ndarray = None

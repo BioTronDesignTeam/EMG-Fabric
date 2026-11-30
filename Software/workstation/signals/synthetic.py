@@ -56,8 +56,7 @@ class SyntheticSource:
                 # the solved volume conductor; output is millivolts.
                 samples = lead_field @ (activation[:, None] * muscle)
                 samples.setflags(write=False)
-                labels = None
-                self.bus.publish(SignalBlock(index, self.sample_rate, samples, labels))
+                self.bus.publish(SignalBlock(index, self.sample_rate, samples))
                 index += 40
             deadline += 0.02
             self._stop.wait(max(0, deadline - time.monotonic()))

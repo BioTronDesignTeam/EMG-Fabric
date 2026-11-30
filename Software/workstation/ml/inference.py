@@ -44,9 +44,10 @@ class VEMG2POSEInference():
 
     def reset(self):
         self.elapsed_steps = 0
-        self.previous_pose = None
+        self.previous_pose = torch.zeros(1,20)
 
     def predict(self, emg):
+        emg = torch.as_tensor(emg, dtype=torch.float32).unsqueeze(0)
         preds = self.module.model._predict_pose(
             emg,
             initial_pos=self.previous_pose,
@@ -54,6 +55,6 @@ class VEMG2POSEInference():
         )
 
         self.previous_pose = preds[:, :, -1]
-        self.elapsed_steps += preds.shape[-1]
+        self.elapsed_steps += 2
 
         return preds
