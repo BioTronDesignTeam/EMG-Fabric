@@ -35,3 +35,7 @@
 - Fill out the title and add a simple description, and click `create pull request`.
 - Now your changes are ready to be reviewed and if they are good, merged into the main code!
 
+---
+# Resources:
+- Git in 100s: https://youtu.be/hwP7WQkmECE
+- Git tutorial ~20min: https://www.youtube.com/watch?v=mJ-qvsxPHpY
