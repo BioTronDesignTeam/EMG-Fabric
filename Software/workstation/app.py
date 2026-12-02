@@ -14,16 +14,17 @@ from .phantom.controller import PhantomController
 from .robot.controller import HandController
 from .ml.controller import MLController
 
-
 def main():
     QQuickStyle.setStyle('Fusion')
     app = QGuiApplication(sys.argv)
     app.setApplicationName('EMG Fabric Workstation')
-    bus = SignalBus()
-    source = SyntheticSource(bus)
-    SignalPlot.bus = bus
-    HandController.bus = bus
-    MLController.bus = bus
+    input_bus = SignalBus()
+    output_bus = SignalBus()
+    source = SyntheticSource(input_bus)
+    SignalPlot.bus = output_bus
+    HandController.bus = output_bus
+    MLController.input_bus = input_bus
+    MLController.output_bus = output_bus
     qmlRegisterType(SignalPlot, 'Workstation', 1, 0, 'SignalPlot')
     hand = HandController()
     bridge = WorkspaceBridge(source, hand)

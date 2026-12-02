@@ -134,7 +134,16 @@ ApplicationWindow {
                             RowLayout {
                                 Label { text: "LABEL MONITOR"; color: "#d5e4ed"; font.bold: true; font.pixelSize: 11 }
                                 Caption { text: (20) + " CHANNELS  ·  2 s WINDOW  ·  ±2 rads" }
+                                Caption {
+                                    visible: labelPlot.showPrediction
+                                    text: labelPlot.predictionAvailable ? "·  PREDICTION ━" : "·  NO PREDICTION"
+                                    color: labelPlot.predictionAvailable ? "#FF8C00" : "#8fa4b5"
+                                }
                                 Item { Layout.fillWidth: true }
+                                Action {
+                                    text: labelPlot.showPrediction ? "Hide prediction" : "Show prediction"
+                                    onClicked: labelPlot.showPrediction = !labelPlot.showPrediction
+                                }
                                 Action { text: root.expanded ? "Collapse ↓" : "Expand ↑"; onClicked: root.expanded = !root.expanded }
                             }
                             ScrollView {
@@ -160,6 +169,7 @@ ApplicationWindow {
                                         }
                                     }
                                     SignalPlot {
+                                        id: labelPlot
                                         objectName: "signalPlot"
                                         data_type: "joint_angles"
                                         width: parent.width-48; height: parent.height; clip: true

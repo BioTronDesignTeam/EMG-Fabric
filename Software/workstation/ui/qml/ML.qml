@@ -55,5 +55,11 @@ ScrollView {
         Button { text: "Load Checkpoint"; onClicked: checkpointFileDialog.open() }
         Label {text: (ml && ml.checkpoint) ? "Loaded file: " + ml.checkpoint : "No files loaded";  color: "#dce7ee";}
         Button { text: (ml && ml.get_inference) ? "Pause Inference" : "Resume Inference"; onClicked: ml.toggle_inference()}
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: ml ? ml.status : ""
+            color: "#dce7ee"
+        }
     }
 }

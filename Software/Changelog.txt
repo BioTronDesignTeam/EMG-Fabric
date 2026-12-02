@@ -2,3 +2,14 @@ Changed Bus to broadcast and subscriber so it multiple plots can run at the same
 Added Option to load hdf5 datasets
 Added Option to select between bionic arm and shadow hand
 Added ML Model selection (not implemented yet / only 1 model?)
+
+12.1
+Reworked workstation.ml.inference: streaming emg2pose inference with the same schedule as emg2pose_realtime (first prediction after 1791 samples, then 50 Hz, decoder re-initialised every 5 s)
+Inference builds the model from the vendored emg2pose package directly (no hydra / pytorch-lightning needed at run time); supports regression_vemg2pose and tracking_vemg2pose
+MLController runs inference in a worker thread between input_bus and output_bus; only infers when inference is toggled on, otherwise passes blocks through
+EMG from FileSource is scaled back by 4000 before inference
+Models load in the background; added an ML status label to the ML panel
+SignalBlock: added prediction_samples (sample index of each prediction); predictions are (20, k) in radians
+Label monitor plots the predictions over the labels in orange when available, with a Show/Hide prediction button
+Hand model follows the predictions when available and falls back to the labels otherwise
+Fixed joint mapping: unmapped hand joints no longer get the PINKY_DIP_FE angle

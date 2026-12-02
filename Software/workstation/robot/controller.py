@@ -24,6 +24,21 @@ _MODELS = {
     },
 }
 
+# For each simulation joint (MuJoCo order), the emg2pose joint angle it follows (-1 = none).
+# emg2pose order (emg2pose.constants.JOINTS): thumb CMC_FE, CMC_AA, MCP_FE, IP_FE, then
+# index/middle/ring/pinky MCP_AA, MCP_FE, PIP_FE, DIP_FE.
+
+# Bionic hand: thumb_lateral, thumb_proximal, thumb_middle, thumb_distal, then
+# <finger>_lateral, _proximal, _middle, _distal for index, middle, ring, little.
+bionic_joint_to_label = [
+    1, 0, 2, 3,      # thumb: CMC_AA, CMC_FE, MCP_FE, IP_FE
+    4, 5, 6, 7,      # index
+    8, 9, 10, 11,    # middle
+    12, 13, 14, 15,  # ring
+    16, 17, 18, 19,  # little <- pinky
+]
+
+# Shadow hand: same mapping as EMG2POSE_TO_SHADOW in emg2pose_realtime/hand_model.py.
 joint_to_label = [
     -1,  # 0
     -1,  # 1
@@ -51,6 +66,11 @@ joint_to_label = [
     3,   # 23
 ]
 
+_JOINT_TO_LABEL = {'bionic': bionic_joint_to_label, 'shadow': joint_to_label}
+
+# The hand follows the model prediction while one is newer than this, otherwise the label.
+PREDICTION_TIMEOUT_S = 0.5
+
 class HandController(QObject):
     bus = None
     changed=Signal()
@@ -72,6 +92,7 @@ class HandController(QObject):
         self._asset_error=None
         self._status='Loading articulated CAD model…';self._ready=False;self._running=True
         self._plot_label = False
+        self._prediction = None;self._prediction_sample = 0
         self._sim_time=0.;self._step_hz=0;self._contacts=0;self._last_time=None
         self.simulation.start()
         self._timer=QTimer(self);self._timer.timeout.connect(self._poll);self._timer.timeout.connect(self.consume);self._timer.start(33)
@@ -126,12 +147,29 @@ class HandController(QObject):
                 latest_block = self._queue.get_nowait()
             except Empty:
                 break
-        if latest_block is None or latest_block.labels is None:
+            # Predictions arrive at 50 Hz, so not every block has one: keep the newest.
+            if latest_block.predictions is not None and latest_block.predictions.shape[1]:
+                self._prediction = latest_block.predictions[:, -1]
+                self._prediction_sample = int(latest_block.prediction_samples[-1])
+        if latest_block is None:
             return
-        angles = latest_block.labels[:, -1]
-        for joint_index, label_index in enumerate(joint_to_label):
-            if label_index != -1:
-                self.actuator_targets = angles[joint_to_label]
+        if self._prediction is not None:
+            # Drop the prediction when inference stopped or the stream restarted.
+            age = latest_block.start_sample + latest_block.samples.shape[1] - self._prediction_sample
+            if not 0 <= age <= PREDICTION_TIMEOUT_S * latest_block.sample_rate:
+                self._prediction = None
+        if self._prediction is not None:
+            angles = self._prediction
+        elif latest_block.labels is not None:
+            angles = latest_block.labels[:, -1]
+        else:
+            return
+        # Joints without a label (-1) get NaN, which setJointTarget ignores, so they keep
+        # their current target instead of reading angles[-1].
+        mapping = np.asarray(_JOINT_TO_LABEL[self._model_id])
+        mapped = mapping != -1
+        self.actuator_targets = np.full(len(mapping), np.nan)
+        self.actuator_targets[mapped] = angles[mapping[mapped]]
         if self._plot_label:
             self.update_label()
 
@@ -140,8 +178,22 @@ class HandController(QObject):
         self._timer.stop();self.simulation.close();self._pool.shutdown(wait=True,cancel_futures=True)
 
     def update_label(self):
-        for i in range(len(self.actuator_targets)):
-            self.setJointTarget(i,self.actuator_targets[i]*150/3.14)
+        """Send all mapped angles (radians, unscaled like emg2pose_realtime) in one update."""
+        if self._targets is None or len(self._joints) != len(self._targets):
+            return
+        n = min(len(self._targets), len(self.actuator_targets))
+        angles = self.actuator_targets[:n]
+        valid = np.isfinite(angles)
+        if not valid.any():
+            return
+        lower = np.radians([joint['lower'] for joint in self._joints[:n]])
+        upper = np.radians([joint['upper'] for joint in self._joints[:n]])
+        targets = self._targets[:n]
+        targets[valid] = np.clip(angles[valid], lower[valid], upper[valid])
+        self.simulation.set_targets(self._targets)
+        for i in np.flatnonzero(valid):
+            self._joints[i]['target'] = float(np.degrees(self._targets[i]))
+        # No changed.emit() here: _poll refreshes the joint telemetry at 10 Hz.
 
 
     @Slot(str)
